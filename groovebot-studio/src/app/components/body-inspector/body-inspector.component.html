@@ -1,0 +1,87 @@
+<aside class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+  <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+    <div>
+      <h2 class="text-sm sm:text-base font-bold text-white">Body Part Inspector</h2>
+      <p class="text-xs text-slate-400">Manually pose joints &amp; save to timeline</p>
+    </div>
+    <button
+      type="button"
+      (click)="studio.resetManualPose()"
+      class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+    >
+      Zero Pose
+    </button>
+  </div>
+
+  <!-- Expression Selector -->
+  <div class="flex items-center justify-between gap-2 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80">
+    <span class="text-xs font-medium text-slate-400">Expression</span>
+    <div class="flex gap-1.5">
+      @for (expr of expressions; track expr.id) {
+        <button
+          type="button"
+          (click)="studio.setManualExpression(expr.id)"
+          [class]="
+            studio.manualPose().expression === expr.id
+              ? 'px-2.5 py-1 rounded-lg text-xs bg-sky-500/20 border border-sky-500/50 text-sky-200 cursor-pointer'
+              : 'px-2.5 py-1 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-300 cursor-pointer'
+          "
+        >
+          {{ expr.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Joint Sliders -->
+  <div class="flex flex-col gap-3 max-h-[420px] overflow-y-auto pr-1">
+    @for (joint of jointMeta; track joint.key) {
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center justify-between text-xs">
+          <label [for]="'slider-' + joint.key" class="text-slate-300 font-medium">
+            {{ joint.label }}
+          </label>
+          <span class="font-mono text-sky-400">{{ getJointValue(joint.key) }}°</span>
+        </div>
+        <input
+          [id]="'slider-' + joint.key"
+          type="range"
+          [min]="joint.min"
+          [max]="joint.max"
+          [value]="getJointValue(joint.key)"
+          (input)="onJointInput(joint.key, $event)"
+          class="w-full"
+        />
+      </div>
+    }
+  </div>
+
+  <!-- Save Custom Pose -->
+  <div class="border-t border-slate-800 pt-3 flex flex-col gap-2">
+    <div class="flex gap-2">
+      <input
+        type="text"
+        [ngModel]="customPoseName()"
+        (ngModelChange)="customPoseName.set($event)"
+        placeholder="Custom pose name (e.g. Dab)"
+        class="flex-1 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white px-3 py-2 focus:outline-none focus:border-sky-500"
+      />
+      <input
+        type="number"
+        min="1"
+        max="16"
+        [ngModel]="customPoseBeats()"
+        (ngModelChange)="customPoseBeats.set($event)"
+        title="Beats"
+        class="w-16 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white px-2.5 py-2 text-center focus:outline-none focus:border-sky-500"
+      />
+    </div>
+    <button
+      type="button"
+      (click)="onSaveCustomPose()"
+      class="w-full py-2.5 rounded-xl text-xs font-bold bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/60 text-violet-200 transition cursor-pointer"
+    >
+      + Save Pose to Program
+    </button>
+  </div>
+</aside>

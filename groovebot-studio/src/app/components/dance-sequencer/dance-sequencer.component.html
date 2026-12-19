@@ -1,0 +1,160 @@
+<div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+        Dance Move Programmer (Sequencer)
+      </h2>
+      <p class="text-xs text-slate-400">
+        Chain preset moves or saved custom poses into a looping routine.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          [checked]="studio.programLoop()"
+          (change)="onLoopChange($event)"
+          class="accent-sky-500 w-3.5 h-3.5 rounded"
+        />
+        Loop
+      </label>
+
+      <button
+        type="button"
+        (click)="studio.toggleProgramPlay()"
+        class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-violet-500 hover:from-sky-400 hover:to-violet-400 text-white shadow-lg shadow-sky-500/20 transition flex items-center gap-1.5 cursor-pointer"
+      >
+        @if (studio.programPlaying()) {
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 6h12v12H6z" />
+          </svg>
+          <span>Stop Program</span>
+        } @else {
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <span>Play Program</span>
+        }
+      </button>
+
+      <button
+        type="button"
+        (click)="studio.clearProgram()"
+        class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition cursor-pointer"
+      >
+        Clear
+      </button>
+    </div>
+  </div>
+
+  <!-- Add Step Controls -->
+  <div class="flex flex-wrap items-end gap-2.5 bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+    <div class="flex-1 min-w-[140px]">
+      <label for="addMoveSelect" class="block text-[11px] font-medium text-slate-400 mb-1">
+        Select Move
+      </label>
+      <select
+        id="addMoveSelect"
+        [ngModel]="selectedMove()"
+        (ngModelChange)="selectedMove.set($event)"
+        class="w-full rounded-lg bg-slate-900 border border-slate-700 text-xs text-white px-2.5 py-2 focus:outline-none focus:border-sky-500"
+      >
+        @for (move of studio.selectableMoves(); track move.value) {
+          <option [value]="move.value">{{ move.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="w-28">
+      <label for="addBeatsInput" class="block text-[11px] font-medium text-slate-400 mb-1">
+        Duration (beats)
+      </label>
+      <input
+        id="addBeatsInput"
+        type="number"
+        min="1"
+        max="16"
+        [ngModel]="stepBeats()"
+        (ngModelChange)="stepBeats.set($event)"
+        class="w-full rounded-lg bg-slate-900 border border-slate-700 text-xs text-white px-2.5 py-2 focus:outline-none focus:border-sky-500"
+      />
+    </div>
+
+    <button
+      type="button"
+      (click)="onAddStep()"
+      class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 transition cursor-pointer"
+    >
+      + Add Step
+    </button>
+  </div>
+
+  <!-- Timeline Sequence List -->
+  <div class="flex flex-nowrap overflow-x-auto gap-3 pb-2 min-h-[92px] items-center">
+    @for (step of studio.program(); track step.id; let idx = $index) {
+      <div
+        [class]="
+          studio.programPlaying() && studio.activeStepIndex() === idx
+            ? 'shrink-0 w-36 rounded-xl border p-2.5 flex flex-col gap-1.5 transition-all step-active'
+            : 'shrink-0 w-36 rounded-xl border p-2.5 flex flex-col gap-1.5 transition-all bg-slate-950/70 border-slate-800 hover:border-slate-600'
+        "
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+            #{{ idx + 1 }}
+          </span>
+          <span
+            [class]="
+              step.type === 'custom'
+                ? 'text-[10px] font-semibold text-violet-400'
+                : 'text-[10px] font-semibold text-sky-400'
+            "
+          >
+            {{ step.beats }} beat{{ step.beats > 1 ? 's' : '' }}
+          </span>
+        </div>
+
+        <div class="text-xs font-bold text-white truncate" [title]="step.name">
+          {{ step.name }}
+        </div>
+
+        <div class="flex items-center justify-between pt-1 border-t border-slate-800/80">
+          <div class="flex gap-1">
+            <button
+              type="button"
+              (click)="studio.moveProgramStep(idx, -1)"
+              [disabled]="idx === 0"
+              class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+              title="Move Left"
+            >
+              ◀
+            </button>
+            <button
+              type="button"
+              (click)="studio.moveProgramStep(idx, 1)"
+              [disabled]="idx === studio.program().length - 1"
+              class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+              title="Move Right"
+            >
+              ▶
+            </button>
+          </div>
+          <button
+            type="button"
+            (click)="studio.removeProgramStep(idx)"
+            class="p-1 rounded hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-xs cursor-pointer"
+            title="Remove"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    } @empty {
+      <div class="w-full text-center py-5 text-xs text-slate-500 border border-dashed border-slate-700 rounded-xl">
+        Your dance routine is empty. Add a move above or save a custom pose!
+      </div>
+    }
+  </div>
+</div>

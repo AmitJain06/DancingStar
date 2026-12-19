@@ -1,0 +1,63 @@
+<div class="relative rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden shadow-2xl">
+  <!-- Top Overlay HUD -->
+  <div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
+    <div class="px-3 py-1 rounded-full bg-slate-950/70 backdrop-blur border border-slate-800/80 text-xs font-medium text-sky-300">
+      Move: <span class="text-white font-semibold">{{ studio.statusInfo().label }}</span>
+    </div>
+    <div class="px-3 py-1 rounded-full bg-slate-950/70 backdrop-blur border border-slate-800/80 text-xs font-medium text-slate-300">
+      Beat: <span class="text-white font-mono">{{ studio.beatDisplay() }}</span>
+    </div>
+  </div>
+
+  <!-- Responsive Canvas Container -->
+  <div #canvasContainer class="w-full h-[380px] sm:h-[460px] md:h-[500px] relative">
+    <canvas #stageCanvas class="w-full h-full block"></canvas>
+  </div>
+
+  <!-- Bottom Controls Bar: Presets + Speed -->
+  <div class="border-t border-slate-800/80 bg-slate-950/80 p-3 sm:p-4 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        Preset Dance Moves
+      </span>
+      <div class="flex items-center gap-3">
+        <label for="speedSlider" class="text-xs text-slate-400 font-medium">
+          Speed: <span class="text-sky-400 font-mono">{{ studio.speed().toFixed(1) }}x</span>
+        </label>
+        <input
+          id="speedSlider"
+          type="range"
+          min="0.5"
+          max="2.0"
+          step="0.1"
+          [value]="studio.speed()"
+          (input)="onSpeedInput($event)"
+          class="w-24 sm:w-32"
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
+      @for (move of presetMoves; track move) {
+        <button
+          type="button"
+          (click)="studio.selectPresetMove(move)"
+          [class]="
+            studio.mode() === 'preset' && studio.currentMove() === move
+              ? 'px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/25 border border-sky-400 text-sky-200 transition cursor-pointer'
+              : 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition cursor-pointer'
+          "
+        >
+          {{ move }}
+        </button>
+      }
+      <button
+        type="button"
+        (click)="studio.resetToIdle()"
+        class="col-span-3 sm:col-span-2 md:col-span-1 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 border border-rose-500/40 text-rose-300 hover:bg-rose-500/25 transition cursor-pointer"
+      >
+        Stop / Reset
+      </button>
+    </div>
+  </div>
+</div>

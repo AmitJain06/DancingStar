@@ -1,0 +1,71 @@
+<div class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-violet-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="5" r="2.5"></circle>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5v6m0 0l-3.5 5m3.5-5l3.5 5M6.5 11l5.5-1.5 5.5 1.5"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white leading-tight">GrooveBot Studio</h1>
+          <p class="text-xs text-slate-400">2D Articulated Avatar &amp; Dance Sequencer (Angular)</p>
+        </div>
+      </div>
+
+      <!-- Status & Mode Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300">
+          <span [class]="'w-2 h-2 rounded-full ' + studio.statusInfo().dotClass"></span>
+          <span>{{ studio.statusInfo().label }}</span>
+        </div>
+
+        <button
+          type="button"
+          (click)="studio.toggleInspector()"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 transition flex items-center gap-2 cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+          </svg>
+          <span>Body Inspector</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Left / Center Stage Column -->
+    <section
+      [class]="
+        studio.inspectorOpen()
+          ? 'lg:col-span-8 flex flex-col gap-5'
+          : 'lg:col-span-12 flex flex-col gap-5'
+      "
+    >
+      <app-stage-canvas />
+      <app-dance-sequencer />
+    </section>
+
+    <!-- Right Column: Manual Body Part Inspector & Posing -->
+    @if (studio.inspectorOpen()) {
+      <div class="lg:col-span-4">
+        <app-body-inspector />
+      </div>
+    }
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    [class]="
+      studio.toastMessage()
+        ? 'fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-sky-500/50 text-xs font-medium text-sky-200 shadow-2xl transition-all duration-300 opacity-100 translate-y-0'
+        : 'fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-sky-500/50 text-xs font-medium text-sky-200 shadow-2xl transition-all duration-300 opacity-0 translate-y-2 pointer-events-none'
+    "
+  >
+    {{ studio.toastMessage() }}
+  </div>
+</div>

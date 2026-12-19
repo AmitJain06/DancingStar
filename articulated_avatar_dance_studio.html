@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GrooveBot Studio — 2D Articulated Avatar & Dance Programmer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      margin-top: -5px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Active Step Pulse */
+    @keyframes activePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
+      50% { box-shadow: 0 0 16px 2px rgba(56, 189, 248, 0.7); }
+    }
+    .step-active {
+      animation: activePulse 1.2s infinite;
+      border-color: #38bdf8 !important;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(168, 85, 247, 0.25)) !important;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    canvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-slate-950 via-[#0d1323] to-slate-950 text-slate-100">
+
+  <!-- Header -->
+  <header class="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-violet-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="5" r="2.5"></circle>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5v6m0 0l-3.5 5m3.5-5l3.5 5M6.5 11l5.5-1.5 5.5 1.5"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white leading-tight">GrooveBot Studio</h1>
+          <p class="text-xs text-slate-400">2D Articulated Avatar & Dance Sequencer</p>
+        </div>
+      </div>
+
+      <!-- Status & Mode Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="statusBadge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="statusText">Idle</span>
+        </div>
+
+        <button id="toggleInspectorBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 transition flex items-center gap-2">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+          </svg>
+          <span>Body Inspector</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- Left / Center Stage Column -->
+    <section class="lg:col-span-8 flex flex-col gap-5">
+
+      <!-- Canvas Stage Card -->
+      <div class="relative rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden shadow-2xl">
+        <!-- Top Overlay HUD -->
+        <div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
+          <div class="px-3 py-1 rounded-full bg-slate-950/70 backdrop-blur border border-slate-800/80 text-xs font-medium text-sky-300">
+            Move: <span id="hudMoveName" class="text-white font-semibold">Idle</span>
+          </div>
+          <div class="px-3 py-1 rounded-full bg-slate-950/70 backdrop-blur border border-slate-800/80 text-xs font-medium text-slate-300">
+            Beat: <span id="hudBeat" class="text-white font-mono">1.0</span>
+          </div>
+        </div>
+
+        <!-- Responsive Canvas Container -->
+        <div id="canvasContainer" class="w-full h-[380px] sm:h-[460px] md:h-[500px] relative">
+          <canvas id="stageCanvas" class="w-full h-full block"></canvas>
+        </div>
+
+        <!-- Bottom Controls Bar: Presets + Speed -->
+        <div class="border-t border-slate-800/80 bg-slate-950/80 p-3 sm:p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Preset Dance Moves</span>
+            <div class="flex items-center gap-3">
+              <label for="speedSlider" class="text-xs text-slate-400 font-medium">Speed: <span id="speedValue" class="text-sky-400 font-mono">1.0x</span></label>
+              <input id="speedSlider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" class="w-24 sm:w-32" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
+            <button data-move="Idle" class="move-btn px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 border border-sky-500/60 text-sky-200 hover:bg-sky-500/30 transition">Idle</button>
+            <button data-move="Wave" class="move-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition">Wave</button>
+            <button data-move="Moonwalk" class="move-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition">Moonwalk</button>
+            <button data-move="Robot" class="move-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition">Robot</button>
+            <button data-move="Disco" class="move-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition">Disco</button>
+            <button data-move="Jumping Jacks" class="move-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition">Jumping Jacks</button>
+            <button id="resetBtn" class="col-span-3 sm:col-span-2 md:col-span-1 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 border border-rose-500/40 text-rose-300 hover:bg-rose-500/25 transition">Stop / Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dance Move Programmer (Sequencer) -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+              Dance Move Programmer (Sequencer)
+            </h2>
+            <p class="text-xs text-slate-400">Chain preset moves or saved custom poses into a looping routine.</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800 cursor-pointer select-none">
+              <input id="loopToggle" type="checkbox" checked class="accent-sky-500 w-3.5 h-3.5 rounded" />
+              Loop
+            </label>
+            <button id="playProgramBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-violet-500 hover:from-sky-400 hover:to-violet-400 text-white shadow-lg shadow-sky-500/20 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <span>Play Program</span>
+            </button>
+            <button id="clearProgramBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">Clear</button>
+          </div>
+        </div>
+
+        <!-- Add Step Controls -->
+        <div class="flex flex-wrap items-end gap-2.5 bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+          <div class="flex-1 min-w-[140px]">
+            <label for="addMoveSelect" class="block text-[11px] font-medium text-slate-400 mb-1">Select Move</label>
+            <select id="addMoveSelect" class="w-full rounded-lg bg-slate-900 border border-slate-700 text-xs text-white px-2.5 py-2 focus:outline-none focus:border-sky-500">
+              <option value="Wave">Wave</option>
+              <option value="Disco">Disco</option>
+              <option value="Robot">Robot</option>
+              <option value="Moonwalk">Moonwalk</option>
+              <option value="Jumping Jacks">Jumping Jacks</option>
+              <option value="Idle">Idle</option>
+            </select>
+          </div>
+
+          <div class="w-28">
+            <label for="addBeatsInput" class="block text-[11px] font-medium text-slate-400 mb-1">Duration (beats)</label>
+            <input id="addBeatsInput" type="number" min="1" max="16" value="4" class="w-full rounded-lg bg-slate-900 border border-slate-700 text-xs text-white px-2.5 py-2 focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <button id="addStepBtn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 transition">
+            + Add Step
+          </button>
+        </div>
+
+        <!-- Timeline Sequence List -->
+        <div id="sequenceList" class="flex flex-nowrap overflow-x-auto gap-3 pb-2 min-h-[92px] items-center">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Manual Body Part Inspector & Posing -->
+    <aside id="inspectorPanel" class="lg:col-span-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white">Body Part Inspector</h2>
+          <p class="text-xs text-slate-400">Manually pose joints & save to timeline</p>
+        </div>
+        <button id="resetPoseBtn" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Zero Pose</button>
+      </div>
+
+      <!-- Expression Selector -->
+      <div class="flex items-center justify-between gap-2 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80">
+        <span class="text-xs font-medium text-slate-400">Expression</span>
+        <div class="flex gap-1.5">
+          <button data-expr="happy" class="expr-btn px-2.5 py-1 rounded-lg text-xs bg-sky-500/20 border border-sky-500/50 text-sky-200">Happy</button>
+          <button data-expr="wink" class="expr-btn px-2.5 py-1 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-300">Wink</button>
+          <button data-expr="wow" class="expr-btn px-2.5 py-1 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-300">Wow</button>
+          <button data-expr="cool" class="expr-btn px-2.5 py-1 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-300">Cool</button>
+        </div>
+      </div>
+
+      <!-- Joint Sliders -->
+      <div id="jointSliders" class="flex flex-col gap-3 max-h-[420px] overflow-y-auto pr-1">
+        <!-- Generated dynamically by JS -->
+      </div>
+
+      <!-- Save Custom Pose -->
+      <div class="border-t border-slate-800 pt-3 flex flex-col gap-2">
+        <div class="flex gap-2">
+          <input id="customPoseName" type="text" placeholder="Custom pose name (e.g. Dab)" class="flex-1 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white px-3 py-2 focus:outline-none focus:border-sky-500" />
+          <input id="customPoseBeats" type="number" min="1" max="16" value="2" title="Beats" class="w-16 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white px-2.5 py-2 text-center focus:outline-none focus:border-sky-500" />
+        </div>
+        <button id="savePoseBtn" class="w-full py-2.5 rounded-xl text-xs font-bold bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/60 text-violet-200 transition">
+          + Save Pose to Program
+        </button>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-sky-500/50 text-xs font-medium text-sky-200 shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2"></div>
+
+  <script>
+    /**
+     * GrooveBot Studio - 2D Articulated Avatar & Dance Sequencer
+     * Uses Forward Kinematics with nested Canvas transformations.
+     */
+
+    // =========================================================================
+    // 1. POSE DEFINITION & JOINT METADATA
+    // =========================================================================
+    const JOINT_META = [
+      { key: 'head', label: 'Head Tilt', min: -35, max: 35 },
+      { key: 'torso', label: 'Torso Lean', min: -35, max: 35 },
+      { key: 'lShoulder', label: 'Left Shoulder', min: -165, max: 90 },
+      { key: 'lElbow', label: 'Left Elbow', min: -140, max: 20 },
+      { key: 'rShoulder', label: 'Right Shoulder', min: -90, max: 165 },
+      { key: 'rElbow', label: 'Right Elbow', min: -20, max: 140 },
+      { key: 'lHip', label: 'Left Hip', min: -85, max: 85 },
+      { key: 'lKnee', label: 'Left Knee', min: 0, max: 120 },
+      { key: 'rHip', label: 'Right Hip', min: -85, max: 85 },
+      { key: 'rKnee', label: 'Right Knee', min: -120, max: 0 },
+    ];
+
+    function createNeutralPose() {
+      return {
+        hipX: 0, hipY: 0,
+        torso: 0, head: 0,
+        lShoulder: 18, lElbow: -12,
+        rShoulder: -18, rElbow: 12,
+        lHip: 6, lKnee: 4,
+        rHip: -6, rKnee: -4,
+        expression: 'happy'
+      };
+    }
+
+    // =========================================================================
+    // 2. PRESET DANCE ANIMATION FUNCTIONS (t = beat phase)
+    // =========================================================================
+    const DANCE_MOVES = {
+      'Idle': (t) => {
+        const s = Math.sin(t * Math.PI);
+        return {
+          hipX: 0,
+          hipY: s * 4,
+          torso: Math.sin(t * Math.PI * 0.5) * 2.5,
+          head: Math.sin(t * Math.PI * 0.5 - 0.5) * 4,
+          lShoulder: 18 + s * 4,
+          lElbow: -14 - s * 4,
+          rShoulder: -18 - s * 4,
+          rElbow: 14 + s * 4,
+          lHip: 6,
+          lKnee: Math.max(0, s * 6),
+          rHip: -6,
+          rKnee: Math.min(0, -s * 6),
+          expression: 'happy'
+        };
+      },
+      'Wave': (t) => {
+        const w = Math.sin(t * Math.PI * 2);
+        const b = Math.sin(t * Math.PI);
+        return {
+          hipX: Math.sin(t * Math.PI) * 6,
+          hipY: Math.abs(b) * -6,
+          torso: -6 + Math.sin(t * Math.PI) * 4,
+          head: 8 + Math.sin(t * Math.PI) * 5,
+          lShoulder: 22 + b * 6,
+          lElbow: -18,
+          rShoulder: -130 + w * 18,
+          rElbow: -35 + w * 25,
+          lHip: 8,
+          lKnee: Math.max(0, b * 8),
+          rHip: -8,
+          rKnee: -Math.max(0, b * 8),
+          expression: 'happy'
+        };
+      },
+      'Moonwalk': (t) => {
+        const cycle = t * Math.PI;
+        const step = Math.sin(cycle);
+        const glide = Math.sin(t * Math.PI * 0.5) * 42;
+        return {
+          hipX: glide,
+          hipY: -Math.abs(step) * 8 + 4,
+          torso: 8,
+          head: -10 + Math.sin(cycle) * 4,
+          lShoulder: -step * 28 + 10,
+          lElbow: -25,
+          rShoulder: step * 28 - 10,
+          rElbow: 25,
+          lHip: step * 34,
+          lKnee: step > 0 ? step * 48 : 8,
+          rHip: -step * 34,
+          rKnee: step < 0 ? step * 48 : -8,
+          expression: 'cool'
+        };
+      },
+      'Robot': (t) => {
+        // Stepped/quantized motion for robotic feel
+        const step = Math.floor(t * 2) % 4;
+        const poses = [
+          { torso: -4, head: 10, lShoulder: 85, lElbow: -85, rShoulder: -15, rElbow: 85, lHip: 10, lKnee: 0, rHip: -10, rKnee: 0 },
+          { torso: 4, head: -10, lShoulder: 15, lElbow: -85, rShoulder: -85, rElbow: 85, lHip: 14, lKnee: 12, rHip: -10, rKnee: 0 },
+          { torso: 0, head: 0, lShoulder: 95, lElbow: 0, rShoulder: -95, rElbow: 0, lHip: 6, lKnee: 0, rHip: -14, rKnee: -12 },
+          { torso: -6, head: 14, lShoulder: 40, lElbow: -90, rShoulder: -40, rElbow: 90, lHip: 8, lKnee: 6, rHip: -8, rKnee: -6 }
+        ];
+        const p = poses[step];
+        return {
+          hipX: 0,
+          hipY: step % 2 === 0 ? 0 : 6,
+          ...p,
+          expression: 'wow'
+        };
+      },
+      'Disco': (t) => {
+        const s = Math.sin(t * Math.PI);
+        const dir = s >= 0 ? 1 : -1;
+        return {
+          hipX: s * 16,
+          hipY: Math.abs(s) * -10,
+          torso: -s * 14,
+          head: s * 12,
+          lShoulder: dir > 0 ? 35 : -135,
+          lElbow: dir > 0 ? -45 : -10,
+          rShoulder: dir > 0 ? -135 : 35,
+          rElbow: dir > 0 ? 10 : 45,
+          lHip: 12 + s * 16,
+          lKnee: Math.max(0, s * 22),
+          rHip: -12 + s * 16,
+          rKnee: Math.min(0, s * 22),
+          expression: 'wink'
+        };
+      },
+      'Jumping Jacks': (t) => {
+        const j = (Math.sin(t * Math.PI * 2 - Math.PI / 2) + 1) / 2; // 0 to 1
+        return {
+          hipX: 0,
+          hipY: -j * 36,
+          torso: 0,
+          head: 0,
+          lShoulder: 15 - j * 155,
+          lElbow: -10,
+          rShoulder: -15 + j * 155,
+          rElbow: 10,
+          lHip: 6 + j * 34,
+          lKnee: 2,
+          rHip: -6 - j * 34,
+          rKnee: -2,
+          expression: j > 0.6 ? 'wow' : 'happy'
+        };
+      }
+    };
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      mode: 'preset', // 'preset' | 'program' | 'manual'
+      currentMove: 'Idle',
+      speed: 1.0,
+      beatTime: 0,
+      lastTimestamp: 0,
+
+      // Smoothly interpolated current pose & target pose
+      currentPose: createNeutralPose(),
+      manualPose: createNeutralPose(),
+
+      // Saved custom poses dictionary
+      customPoses: {},
+
+      // Dance sequencer program
+      program: [
+        { id: 1, name: 'Wave', beats: 4, type: 'preset' },
+        { id: 2, name: 'Disco', beats: 4, type: 'preset' },
+        { id: 3, name: 'Robot', beats: 4, type: 'preset' },
+        { id: 4, name: 'Jumping Jacks', beats: 4, type: 'preset' }
+      ],
+      programPlaying: false,
+      programLoop: true,
+      activeStepIndex: -1,
+      stepBeatElapsed: 0,
+      nextId: 5
+    };
+
+    // =========================================================================
+    // 4. DOM REFERENCES
+    // =========================================================================
+    const canvas = document.getElementById('stageCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasContainer = document.getElementById('canvasContainer');
+
+    const hudMoveName = document.getElementById('hudMoveName');
+    const hudBeat = document.getElementById('hudBeat');
+    const statusText = document.getElementById('statusText');
+    const statusDot = document.getElementById('statusDot');
+
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValue = document.getElementById('speedValue');
+    const sequenceList = document.getElementById('sequenceList');
+    const playProgramBtn = document.getElementById('playProgramBtn');
+    const clearProgramBtn = document.getElementById('clearProgramBtn');
+    const loopToggle = document.getElementById('loopToggle');
+    const addMoveSelect = document.getElementById('addMoveSelect');
+    const addBeatsInput = document.getElementById('addBeatsInput');
+    const addStepBtn = document.getElementById('addStepBtn');
+
+    const inspectorPanel = document.getElementById('inspectorPanel');
+    const toggleInspectorBtn = document.getElementById('toggleInspectorBtn');
+    const jointSlidersContainer = document.getElementById('jointSliders');
+    const resetPoseBtn = document.getElementById('resetPoseBtn');
+    const customPoseName = document.getElementById('customPoseName');
+    const customPoseBeats = document.getElementById('customPoseBeats');
+    const savePoseBtn = document.getElementById('savePoseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const toast = document.getElementById('toast');
+
+    // =========================================================================
+    // 5. UTILITY FUNCTIONS
+    // =========================================================================
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+      }, 2200);
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function degToRad(deg) {
+      return (deg * Math.PI) / 180;
+    }
+
+    function interpolatePose(current, target, factor) {
+      const keys = ['hipX', 'hipY', 'torso', 'head', 'lShoulder', 'lElbow', 'rShoulder', 'rElbow', 'lHip', 'lKnee', 'rHip', 'rKnee'];
+      keys.forEach((k) => {
+        current[k] = lerp(current[k], target[k] ?? 0, factor);
+      });
+      current.expression = target.expression || 'happy';
+    }
+
+    function updateStatusUI(label, colorClass = 'bg-emerald-400') {
+      statusText.textContent = label;
+      hudMoveName.textContent = label;
+      statusDot.className = `w-2 h-2 rounded-full ${colorClass}`;
+    }
+
+    function highlightActiveMoveButton(moveName) {
+      document.querySelectorAll('.move-btn').forEach((btn) => {
+        if (btn.dataset.move === moveName && state.mode === 'preset') {
+          btn.className = 'move-btn px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/25 border border-sky-400 text-sky-200 transition';
+        } else {
+          btn.className = 'move-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. CANVAS RESIZING & DRAWING (FORWARD KINEMATICS AVATAR)
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = canvasContainer.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function drawRoundedLimb(x, y, length, width, color, borderColor = '#0f172a') {
+      ctx.beginPath();
+      ctx.roundRect(x - width / 2, y, width, length, width / 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+    }
+
+    function drawJointDot(x, y, r, color = '#38bdf8') {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+    }
+
+    function drawStage(width, height, pose) {
+      ctx.clearRect(0, 0, width, height);
+
+      const centerX = width / 2;
+      const floorY = height * 0.78;
+
+      // Soft background spotlight gradient
+      const bgGrad = ctx.createRadialGradient(centerX, floorY - 120, 20, centerX, floorY - 100, Math.max(width, height) * 0.65);
+      bgGrad.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+      bgGrad.addColorStop(0.5, 'rgba(139, 92, 246, 0.08)');
+      bgGrad.addColorStop(1, 'rgba(11, 15, 25, 0)');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Perspective dance floor grid
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.lineWidth = 1;
+      for (let i = -8; i <= 8; i++) {
+        ctx.beginPath();
+        ctx.moveTo(centerX + i * 42, floorY - 18);
+        ctx.lineTo(centerX + i * 95, height);
+        ctx.stroke();
+      }
+      for (let j = 0; j < 6; j++) {
+        const y = floorY - 18 + j * (j * 6 + 12);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Dynamic ground shadow under avatar
+      const jumpHeight = Math.max(0, -pose.hipY);
+      const shadowScale = Math.max(0.55, 1 - jumpHeight / 95);
+      const shadowGrad = ctx.createRadialGradient(
+        centerX + pose.hipX, floorY + 8, 5,
+        centerX + pose.hipX, floorY + 8, 62 * shadowScale
+      );
+      shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+      shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = shadowGrad;
+      ctx.beginPath();
+      ctx.ellipse(centerX + pose.hipX, floorY + 8, 64 * shadowScale, 15 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawAvatar(width, height, p) {
+      const baseScale = Math.min(width / 460, height / 420);
+      const scale = Math.max(0.75, Math.min(1.18, baseScale));
+
+      const hipAnchorX = width / 2 + p.hipX * scale;
+      const hipAnchorY = height * 0.52 + p.hipY * scale;
+
+      ctx.save();
+      ctx.translate(hipAnchorX, hipAnchorY);
+      ctx.scale(scale, scale);
+
+      // Colors
+      const suitPrimary = '#38bdf8';
+      const suitSecondary = '#0284c7';
+      const suitDark = '#1e293b';
+      const skinColor = '#fed7aa';
+      const accentColor = '#a855f7';
+
+      // Helper to draw a leg (hip -> knee -> ankle/foot)
+      const drawLeg = (offsetX, hipAngle, kneeAngle, isLeft) => {
+        ctx.save();
+        ctx.translate(offsetX, 6);
+        ctx.rotate(degToRad(hipAngle));
+
+        // Thigh
+        drawRoundedLimb(0, 0, 56, 22, isLeft ? '#334155' : '#273449');
+        drawJointDot(0, 0, 5, '#64748b');
+
+        // Knee Joint
+        ctx.translate(0, 52);
+        ctx.rotate(degToRad(kneeAngle));
+        drawRoundedLimb(0, 0, 54, 18, isLeft ? '#475569' : '#3b4a5e');
+        drawJointDot(0, 0, 5, '#38bdf8');
+
+        // Foot / Sneaker
+        ctx.translate(0, 52);
+        ctx.beginPath();
+        const dir = isLeft ? -1 : 1;
+        ctx.roundRect(isLeft ? -22 : -10, -4, 32, 16, 8);
+        ctx.fillStyle = accentColor;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        // Sneaker sole
+        ctx.beginPath();
+        ctx.roundRect(isLeft ? -22 : -10, 8, 32, 5, 3);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+
+        ctx.restore();
+      };
+
+      // Helper to draw an arm (shoulder -> elbow -> wrist/hand)
+      const drawArm = (offsetX, shoulderAngle, elbowAngle, isLeft) => {
+        ctx.save();
+        ctx.translate(offsetX, -62);
+        ctx.rotate(degToRad(shoulderAngle));
+
+        // Upper arm
+        drawRoundedLimb(0, 0, 44, 18, isLeft ? suitPrimary : suitSecondary);
+        drawJointDot(0, 0, 5, '#e0f2fe');
+
+        // Elbow Joint
+        ctx.translate(0, 40);
+        ctx.rotate(degToRad(elbowAngle));
+        drawRoundedLimb(0, 0, 40, 15, isLeft ? '#7dd3fc' : suitPrimary);
+        drawJointDot(0, 0, 4.5, '#0f172a');
+
+        // Hand
+        ctx.translate(0, 40);
+        ctx.beginPath();
+        ctx.arc(0, 4, 9.5, 0, Math.PI * 2);
+        ctx.fillStyle = skinColor;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        ctx.restore();
+      };
+
+      // 1. Draw Legs behind pelvis
+      drawLeg(-16, p.lHip, p.lKnee, true);
+      drawLeg(16, p.rHip, p.rKnee, false);
+
+      // 2. Pelvis
+      ctx.beginPath();
+      ctx.roundRect(-28, -10, 56, 26, 12);
+      ctx.fillStyle = suitDark;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+
+      // Belt accent
+      ctx.beginPath();
+      ctx.roundRect(-27, -10, 54, 8, 4);
+      ctx.fillStyle = accentColor;
+      ctx.fill();
+
+      // 3. Torso (nested rotation from pelvis)
+      ctx.save();
+      ctx.rotate(degToRad(p.torso));
+
+      // Back Arm
+      drawArm(-32, p.lShoulder, p.lElbow, true);
+
+      // Chest / Jacket
+      const torsoGrad = ctx.createLinearGradient(-32, -74, 32, 0);
+      torsoGrad.addColorStop(0, suitPrimary);
+      torsoGrad.addColorStop(1, suitSecondary);
+      ctx.beginPath();
+      ctx.roundRect(-30, -72, 60, 68, 18);
+      ctx.fillStyle = torsoGrad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+
+      // Chest emblem
+      ctx.beginPath();
+      ctx.arc(0, -40, 11, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, -40, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fill();
+
+      // Neck
+      ctx.beginPath();
+      ctx.roundRect(-9, -86, 18, 18, 6);
+      ctx.fillStyle = '#fdba74';
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 4. Head (nested rotation from torso)
+      ctx.save();
+      ctx.translate(0, -84);
+      ctx.rotate(degToRad(p.head));
+
+      // Headphones / Ears
+      ctx.beginPath();
+      ctx.roundRect(-32, -32, 10, 20, 5);
+      ctx.roundRect(22, -32, 10, 20, 5);
+      ctx.fillStyle = accentColor;
+      ctx.fill();
+      ctx.stroke();
+
+      // Head base
+      ctx.beginPath();
+      ctx.roundRect(-27, -50, 54, 52, 22);
+      ctx.fillStyle = skinColor;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+
+      // Hair / Cap tuft
+      ctx.beginPath();
+      ctx.arc(0, -46, 26, Math.PI, 0, false);
+      ctx.lineTo(26, -38);
+      ctx.quadraticCurveTo(0, -48, -26, -38);
+      ctx.closePath();
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+
+      // Face Expressions
+      const expr = p.expression || 'happy';
+      // Eyes
+      ctx.fillStyle = '#0f172a';
+      if (expr === 'cool') {
+        // Sunglasses
+        ctx.beginPath();
+        ctx.roundRect(-20, -32, 17, 11, 3);
+        ctx.roundRect(3, -32, 17, 11, 3);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-3, -27);
+        ctx.lineTo(3, -27);
+        ctx.stroke();
+      } else {
+        // Left eye
+        ctx.beginPath();
+        ctx.arc(-10, -26, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        // Right eye (wink or open)
+        if (expr === 'wink') {
+          ctx.beginPath();
+          ctx.moveTo(6, -26);
+          ctx.quadraticCurveTo(10, -30, 14, -26);
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(10, -26, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Rosy cheeks
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(-16, -18, 4.5, 2.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(16, -18, 4.5, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mouth
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (expr === 'wow') {
+        ctx.fillStyle = '#0f172a';
+        ctx.ellipse(0, -13, 5, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.arc(0, -18, 8.5, 0.15 * Math.PI, 0.85 * Math.PI, false);
+        ctx.stroke();
+      }
+
+      ctx.restore(); // End head
+
+      // Front Arm
+      drawArm(32, p.rShoulder, p.rElbow, false);
+
+      ctx.restore(); // End torso
+      ctx.restore(); // End avatar
+    }
+
+    // =========================================================================
+    // 7. SEQUENCER / PROGRAMMER UI & LOGIC
+    // =========================================================================
+    function renderSequenceList() {
+      sequenceList.innerHTML = '';
+
+      if (state.program.length === 0) {
+        sequenceList.innerHTML = `
+          <div class="w-full text-center py-5 text-xs text-slate-500 border border-dashed border-slate-700 rounded-xl">
+            Your dance routine is empty. Add a move above or save a custom pose!
+          </div>`;
+        return;
+      }
+
+      state.program.forEach((step, idx) => {
+        const isActive = state.programPlaying && state.activeStepIndex === idx;
+        const card = document.createElement('div');
+        card.className = `shrink-0 w-36 rounded-xl border p-2.5 flex flex-col gap-1.5 transition-all ${
+          isActive
+            ? 'step-active'
+            : 'bg-slate-950/70 border-slate-800 hover:border-slate-600'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">#${idx + 1}</span>
+            <span class="text-[10px] font-semibold ${step.type === 'custom' ? 'text-violet-400' : 'text-sky-400'}">
+              ${step.beats} beat${step.beats > 1 ? 's' : ''}
+            </span>
+          </div>
+          <div class="text-xs font-bold text-white truncate" title="${step.name}">${step.name}</div>
+          <div class="flex items-center justify-between pt-1 border-t border-slate-800/80">
+            <div class="flex gap-1">
+              <button data-action="left" data-idx="${idx}" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white disabled:opacity-30" ${idx === 0 ? 'disabled' : ''} title="Move Left">◀</button>
+              <button data-action="right" data-idx="${idx}" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white disabled:opacity-30" ${idx === state.program.length - 1 ? 'disabled' : ''} title="Move Right">▶</button>
+            </div>
+            <button data-action="remove" data-idx="${idx}" class="p-1 rounded hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-xs" title="Remove">✕</button>
+          </div>
+        `;
+        sequenceList.appendChild(card);
+      });
+    }
+
+    sequenceList.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      const action = btn.dataset.action;
+
+      if (action === 'remove') {
+        state.program.splice(idx, 1);
+        if (state.activeStepIndex >= state.program.length) {
+          state.activeStepIndex = 0;
+        }
+      } else if (action === 'left' && idx > 0) {
+        [state.program[idx - 1], state.program[idx]] = [state.program[idx], state.program[idx - 1]];
+      } else if (action === 'right' && idx < state.program.length - 1) {
+        [state.program[idx], state.program[idx + 1]] = [state.program[idx + 1], state.program[idx]];
+      }
+      renderSequenceList();
+    });
+
+    addStepBtn.addEventListener('click', () => {
+      const moveName = addMoveSelect.value;
+      const beats = Math.max(1, Math.min(16, Number(addBeatsInput.value) || 4));
+      const isCustom = Boolean(state.customPoses[moveName]);
+
+      state.program.push({
+        id: state.nextId++,
+        name: moveName,
+        beats,
+        type: isCustom ? 'custom' : 'preset'
+      });
+      renderSequenceList();
+      showToast(`Added "${moveName}" (${beats} beats)`);
+    });
+
+    clearProgramBtn.addEventListener('click', () => {
+      state.program = [];
+      state.programPlaying = false;
+      state.activeStepIndex = -1;
+      state.mode = 'preset';
+      state.currentMove = 'Idle';
+      updatePlayButtonUI();
+      renderSequenceList();
+      updateStatusUI('Idle', 'bg-emerald-400');
+      highlightActiveMoveButton('Idle');
+    });
+
+    loopToggle.addEventListener('change', (e) => {
+      state.programLoop = e.target.checked;
+    });
+
+    function updatePlayButtonUI() {
+      if (state.programPlaying) {
+        playProgramBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg><span>Stop Program</span>`;
+      } else {
+        playProgramBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>Play Program</span>`;
+      }
+    }
+
+    playProgramBtn.addEventListener('click', () => {
+      if (state.programPlaying) {
+        state.programPlaying = false;
+        state.mode = 'preset';
+        state.activeStepIndex = -1;
+        updatePlayButtonUI();
+        renderSequenceList();
+        updateStatusUI(state.currentMove, 'bg-emerald-400');
+        highlightActiveMoveButton(state.currentMove);
+        return;
+      }
+
+      if (state.program.length === 0) {
+        showToast('Add at least one move to the program first!');
+        return;
+      }
+
+      state.programPlaying = true;
+      state.mode = 'program';
+      state.activeStepIndex = 0;
+      state.stepBeatElapsed = 0;
+      updatePlayButtonUI();
+      highlightActiveMoveButton(null);
+      renderSequenceList();
+      updateStatusUI(`Program: ${state.program[0].name}`, 'bg-violet-400');
+    });
+
+    // =========================================================================
+    // 8. MANUAL BODY PART INSPECTOR UI
+    // =========================================================================
+    function buildJointSliders() {
+      jointSlidersContainer.innerHTML = '';
+      JOINT_META.forEach((joint) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex flex-col gap-1';
+        wrapper.innerHTML = `
+          <div class="flex items-center justify-between text-xs">
+            <label for="slider-${joint.key}" class="text-slate-300 font-medium">${joint.label}</label>
+            <span id="val-${joint.key}" class="font-mono text-sky-400">${state.manualPose[joint.key]}°</span>
+          </div>
+          <input id="slider-${joint.key}" data-joint="${joint.key}" type="range" min="${joint.min}" max="${joint.max}" value="${state.manualPose[joint.key]}" class="w-full" />
+        `;
+        jointSlidersContainer.appendChild(wrapper);
+      });
+
+      jointSlidersContainer.addEventListener('input', (e) => {
+        const input = e.target.closest('input[data-joint]');
+        if (!input) return;
+        const key = input.dataset.joint;
+        const val = Number(input.value);
+        state.manualPose[key] = val;
+        document.getElementById(`val-${key}`).textContent = `${val}°`;
+
+        // Switch to manual mode automatically
+        state.mode = 'manual';
+        state.programPlaying = false;
+        updatePlayButtonUI();
+        renderSequenceList();
+        highlightActiveMoveButton(null);
+        updateStatusUI('Manual Pose', 'bg-amber-400');
+      });
+    }
+
+    function syncSlidersToManualPose() {
+      JOINT_META.forEach((j) => {
+        const slider = document.getElementById(`slider-${j.key}`);
+        const valLabel = document.getElementById(`val-${j.key}`);
+        if (slider && valLabel) {
+          slider.value = Math.round(state.manualPose[j.key]);
+          valLabel.textContent = `${Math.round(state.manualPose[j.key])}°`;
+        }
+      });
+    }
+
+    document.querySelectorAll('.expr-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const expr = btn.dataset.expr;
+        state.manualPose.expression = expr;
+        document.querySelectorAll('.expr-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'expr-btn px-2.5 py-1 rounded-lg text-xs bg-sky-500/20 border border-sky-500/50 text-sky-200'
+            : 'expr-btn px-2.5 py-1 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-300';
+        });
+        if (state.mode !== 'manual') {
+          state.mode = 'manual';
+          state.programPlaying = false;
+          updatePlayButtonUI();
+          updateStatusUI('Manual Pose', 'bg-amber-400');
+        }
+      });
+    });
+
+    resetPoseBtn.addEventListener('click', () => {
+      state.manualPose = createNeutralPose();
+      syncSlidersToManualPose();
+      state.mode = 'manual';
+      state.programPlaying = false;
+      updatePlayButtonUI();
+      updateStatusUI('Manual Pose', 'bg-amber-400');
+    });
+
+    savePoseBtn.addEventListener('click', () => {
+      const nameRaw = customPoseName.value.trim();
+      const name = nameRaw || `Custom Pose ${Object.keys(state.customPoses).length + 1}`;
+      const beats = Math.max(1, Math.min(16, Number(customPoseBeats.value) || 2));
+
+      state.customPoses[name] = { ...state.manualPose };
+
+      // Add to dropdown if not already present
+      if (![...addMoveSelect.options].some((opt) => opt.value === name)) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = `★ ${name}`;
+        addMoveSelect.appendChild(opt);
+      }
+
+      // Add directly to program timeline
+      state.program.push({
+        id: state.nextId++,
+        name,
+        beats,
+        type: 'custom'
+      });
+
+      customPoseName.value = '';
+      renderSequenceList();
+      showToast(`Saved "${name}" to sequence!`);
+    });
+
+    toggleInspectorBtn.addEventListener('click', () => {
+      inspectorPanel.classList.toggle('hidden');
+      setTimeout(resizeCanvas, 50);
+    });
+
+    // =========================================================================
+    // 9. PRESET BUTTONS & SPEED CONTROLS
+    // =========================================================================
+    document.querySelectorAll('.move-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const move = btn.dataset.move;
+        state.mode = 'preset';
+        state.currentMove = move;
+        state.programPlaying = false;
+        state.activeStepIndex = -1;
+        updatePlayButtonUI();
+        renderSequenceList();
+        highlightActiveMoveButton(move);
+        updateStatusUI(move, 'bg-emerald-400');
+      });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      state.mode = 'preset';
+      state.currentMove = 'Idle';
+      state.programPlaying = false;
+      state.activeStepIndex = -1;
+      state.beatTime = 0;
+      updatePlayButtonUI();
+      renderSequenceList();
+      highlightActiveMoveButton('Idle');
+      updateStatusUI('Idle', 'bg-emerald-400');
+    });
+
+    speedSlider.addEventListener('input', (e) => {
+      state.speed = Number(e.target.value);
+      speedValue.textContent = `${state.speed.toFixed(1)}x`;
+    });
+
+    // =========================================================================
+    // 10. MAIN ANIMATION LOOP
+    // =========================================================================
+    function getTargetPose() {
+      if (state.mode === 'manual') {
+        return state.manualPose;
+      }
+
+      if (state.mode === 'program' && state.programPlaying && state.program.length > 0) {
+        const step = state.program[state.activeStepIndex];
+        if (!step) return DANCE_MOVES['Idle'](state.beatTime);
+        if (step.type === 'custom' && state.customPoses[step.name]) {
+          return state.customPoses[step.name];
+        }
+        const fn = DANCE_MOVES[step.name] || DANCE_MOVES['Idle'];
+        return fn(state.stepBeatElapsed);
+      }
+
+      const fn = DANCE_MOVES[state.currentMove] || DANCE_MOVES['Idle'];
+      return fn(state.beatTime);
+    }
+
+    function animate(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+      state.lastTimestamp = timestamp;
+
+      // Advance beat timer (~120 BPM base => 2 beats/sec)
+      const beatDelta = dt * 2.0 * state.speed;
+      state.beatTime += beatDelta;
+      hudBeat.textContent = ((state.beatTime % 4) + 1).toFixed(1);
+
+      // Advance sequencer if playing
+      if (state.mode === 'program' && state.programPlaying && state.program.length > 0) {
+        state.stepBeatElapsed += beatDelta;
+        const currentStep = state.program[state.activeStepIndex];
+
+        if (currentStep && state.stepBeatElapsed >= currentStep.beats) {
+          state.stepBeatElapsed = 0;
+          if (state.activeStepIndex < state.program.length - 1) {
+            state.activeStepIndex++;
+            renderSequenceList();
+            updateStatusUI(`Program: ${state.program[state.activeStepIndex].name}`, 'bg-violet-400');
+          } else if (state.programLoop) {
+            state.activeStepIndex = 0;
+            renderSequenceList();
+            updateStatusUI(`Program: ${state.program[0].name}`, 'bg-violet-400');
+          } else {
+            state.programPlaying = false;
+            state.mode = 'preset';
+            state.currentMove = 'Idle';
+            state.activeStepIndex = -1;
+            updatePlayButtonUI();
+            renderSequenceList();
+            updateStatusUI('Idle', 'bg-emerald-400');
+            highlightActiveMoveButton('Idle');
+          }
+        }
+      }
+
+      // Smoothly interpolate avatar toward target pose
+      const targetPose = getTargetPose();
+      const smoothing = state.mode === 'manual' ? 0.25 : Math.min(1, dt * 11 * Math.max(0.8, state.speed));
+      interpolatePose(state.currentPose, targetPose, smoothing);
+
+      // Draw frame
+      const rect = canvasContainer.getBoundingClientRect();
+      drawStage(rect.width, rect.height, state.currentPose);
+      drawAvatar(rect.width, rect.height, state.currentPose);
+
+      requestAnimationFrame(animate);
+    }
+
+    // Initialize on load
+    window.onload = function () {
+      resizeCanvas();
+      buildJointSliders();
+      renderSequenceList();
+      highlightActiveMoveButton('Idle');
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
